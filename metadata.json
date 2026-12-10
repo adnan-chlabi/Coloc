@@ -1,0 +1,6 @@
+{
+  "name": "GénéaArbre — Arbre Généalogique & Histoire Familiale",
+  "description": "Application interactive d'arbre généalogique : visualisez l'arbre général ou centré sur une personne, ajoutez parents, enfants, grands-parents, avec calcul automatique de l'âge, métiers et récits de vie.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

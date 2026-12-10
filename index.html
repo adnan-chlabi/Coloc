@@ -1,9 +1,36 @@
 <!doctype html>
 <html lang="fr">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Coloc Court</title><link rel="stylesheet" href="style.css"></head>
-<body>
-<header><h1>Coloc Court</h1><select id="me"></select></header>
-<main></main>
-<nav><a href="#accueil">Accueil</a><a href="#corvees">Corvées</a><a href="#depenses">Dépenses</a><a href="#tribunal">Tribunal</a><a href="#peines">Peines</a><a href="#casier">Casier</a></nav>
-<script src="app.js"></script>
-</body></html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>La Coloc Court — Gestion de coloc &amp; Tribunal</title>
+    <meta
+      name="description"
+      content="Application mobile et web pour gérer une colocation : planning tournant des corvées avec photo preuve, partage des dépenses, tribunal des conflits, gages et casier judiciaire."
+    />
+    <meta property="og:title" content="La Coloc Court — Gestion de coloc &amp; Tribunal" />
+    <meta
+      property="og:description"
+      content="Corvées avec preuve photo, dépenses automatiques, tribunal des colocataires, gages et casier judiciaire."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#EDE6D6" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Coloc Court" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=IBM+Plex+Mono:wght@500;600&family=Public+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-[#EDE6D6] text-[#111111] antialiased selection:bg-[#D1321D] selection:text-[#FAF6EC]">
+    <div id="app"></div>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

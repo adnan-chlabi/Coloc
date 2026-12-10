@@ -1,0 +1,175 @@
+{
+  "entities": {
+    "UserPreference": {
+      "title": "UserPreference",
+      "description": "Préférences privées de l'utilisateur connecté (colocation active)",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "activeColocId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "activeColocId", "createdAt", "updatedAt"]
+    },
+    "ColocInvite": {
+      "title": "ColocInvite",
+      "description": "Code d'invitation permettant de rejoindre une colocation",
+      "type": "object",
+      "properties": {
+        "inviteCode": { "type": "string", "minLength": 4, "maxLength": 20, "pattern": "^[A-Z0-9_\\-]+$" },
+        "colocId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "colocName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["inviteCode", "colocId", "colocName", "ownerId", "createdAt"]
+    },
+    "Coloc": {
+      "title": "Coloc",
+      "description": "Espace partagé de colocation ou groupe d'amis",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "inviteCode": { "type": "string", "minLength": 4, "maxLength": 20, "pattern": "^[A-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "memberUids": { "type": "array", "description": "Liste bornée des UIDs autorisés (max 20)" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "inviteCode", "ownerId", "memberUids", "createdAt", "updatedAt"]
+    },
+    "ColocMember": {
+      "title": "ColocMember",
+      "description": "Profil colocataire et statistiques du casier judiciaire",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "color": { "type": "string", "minLength": 3, "maxLength": 20 },
+        "linkedUid": { "type": "string", "maxLength": 128 },
+        "choresDone": { "type": "integer" },
+        "convictionsCount": { "type": "integer" },
+        "acquittalsCount": { "type": "integer" },
+        "penaltiesDone": { "type": "integer" },
+        "badges": { "type": "array", "description": "Liste bornée des badges obtenus (max 12)" },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "color", "linkedUid", "choresDone", "convictionsCount", "acquittalsCount", "penaltiesDone", "badges", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Chore": {
+      "title": "Chore",
+      "description": "Corvée ménagère avec planning tournant et preuve photo",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "frequency": { "type": "string", "enum": ["daily", "weekly", "biweekly"] },
+        "rotationOrder": { "type": "array", "description": "Ordre de rotation des colocataires (max 20)" },
+        "currentIndex": { "type": "integer" },
+        "assignedMemberId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "dueDate": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "status": { "type": "string", "enum": ["pending", "done"] },
+        "proofPhoto": { "type": "string", "maxLength": 150000 },
+        "lastCompletedBy": { "type": "string", "maxLength": 128 },
+        "lastCompletedAt": { "type": "string", "maxLength": 40 },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "frequency", "rotationOrder", "currentIndex", "assignedMemberId", "dueDate", "status", "proofPhoto", "lastCompletedBy", "lastCompletedAt", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Dépense partagée ou remboursement entre colocataires",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "amount": { "type": "number" },
+        "paidByMemberId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "splitAmongIds": { "type": "array", "description": "Liste des colocataires concernés (max 20)" },
+        "category": { "type": "string", "enum": ["courses", "factures", "menage", "loisirs", "autre"] },
+        "date": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "isSettlement": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "amount", "paidByMemberId", "splitAmongIds", "category", "date", "isSettlement", "createdBy", "createdAt", "updatedAt"]
+    },
+    "CourtCase": {
+      "title": "CourtCase",
+      "description": "Affaire portée devant Le Tribunal de la Coloc (plainte, défense, votes, verdict)",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 600 },
+        "plaintiffId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "accusedId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "proposedPenalty": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "defenseText": { "type": "string", "maxLength": 600 },
+        "defenseSubmitted": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["defense", "voting", "closed"] },
+        "guiltyVoterIds": { "type": "array", "description": "Votants coupable (max 20)" },
+        "innocentVoterIds": { "type": "array", "description": "Votants innocent (max 20)" },
+        "verdict": { "type": "string", "enum": ["pending", "guilty", "innocent"] },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "plaintiffId", "accusedId", "proposedPenalty", "defenseText", "defenseSubmitted", "status", "guiltyVoterIds", "innocentVoterIds", "verdict", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Penalty": {
+      "title": "Penalty",
+      "description": "Peine ou gage à accomplir suite à une condamnation",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "memberId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "caseId": { "type": "string", "maxLength": 128 },
+        "daysTotal": { "type": "integer" },
+        "daysDone": { "type": "integer" },
+        "status": { "type": "string", "enum": ["active", "completed"] },
+        "proofNote": { "type": "string", "maxLength": 200 },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "memberId", "caseId", "daysTotal", "daysDone", "status", "proofNote", "createdBy", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPreference" },
+      "description": "Préférences privées par utilisateur authentifié"
+    },
+    "/invites/{inviteCode}": {
+      "schema": { "$ref": "#/entities/ColocInvite" },
+      "description": "Index des codes d'invitation pour rejoindre une colocation"
+    },
+    "/colocs/{colocId}": {
+      "schema": { "$ref": "#/entities/Coloc" },
+      "description": "Colocations gérées par les utilisateurs"
+    },
+    "/colocs/{colocId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/ColocMember" },
+      "description": "Profils des colocataires et casiers judiciaires"
+    },
+    "/colocs/{colocId}/chores/{choreId}": {
+      "schema": { "$ref": "#/entities/Chore" },
+      "description": "Corvées ménagères avec rotation et preuve photo"
+    },
+    "/colocs/{colocId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Dépenses partagées et remboursements"
+    },
+    "/colocs/{colocId}/cases/{caseId}": {
+      "schema": { "$ref": "#/entities/CourtCase" },
+      "description": "Plaintes, défenses et votes du tribunal"
+    },
+    "/colocs/{colocId}/penalties/{penaltyId}": {
+      "schema": { "$ref": "#/entities/Penalty" },
+      "description": "Peines et gages à accomplir"
+    }
+  }
+}

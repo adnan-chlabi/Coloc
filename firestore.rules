@@ -1,0 +1,337 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Filet de sécurité global (Refus par défaut)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Primitives de sécurité
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isColocMember(colocId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/colocs/$(colocId))
+        && (request.auth.uid in get(/databases/$(database)/documents/colocs/$(colocId)).data.memberUids);
+    }
+
+    // 3. Validations strictes par entité
+    function isValidUserPreference(data, userId) {
+      return data.keys().hasAll(['uid', 'activeColocId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'activeColocId', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.activeColocId is string && data.activeColocId.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidColocInvite(data, inviteCode) {
+      return data.keys().hasAll(['inviteCode', 'colocId', 'colocName', 'ownerId', 'createdAt'])
+        && data.keys().hasOnly(['inviteCode', 'colocId', 'colocName', 'ownerId', 'createdAt'])
+        && data.inviteCode is string && data.inviteCode == inviteCode && data.inviteCode.size() >= 4 && data.inviteCode.size() <= 20 && data.inviteCode.matches('^[A-Z0-9_\\-]+$')
+        && isValidId(data.colocId)
+        && data.colocName is string && data.colocName.size() >= 1 && data.colocName.size() <= 80
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    function isValidColoc(data) {
+      return data.keys().hasAll(['name', 'inviteCode', 'ownerId', 'memberUids', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'inviteCode', 'ownerId', 'memberUids', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.inviteCode is string && data.inviteCode.size() >= 4 && data.inviteCode.size() <= 20 && data.inviteCode.matches('^[A-Z0-9_\\-]+$')
+        && isValidId(data.ownerId)
+        && data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 20
+        && data.memberUids[0] is string && data.memberUids[0].size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMember(data) {
+      return data.keys().hasAll(['name', 'color', 'linkedUid', 'choresDone', 'convictionsCount', 'acquittalsCount', 'penaltiesDone', 'badges', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'color', 'linkedUid', 'choresDone', 'convictionsCount', 'acquittalsCount', 'penaltiesDone', 'badges', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 50
+        && data.color is string && data.color.size() >= 3 && data.color.size() <= 20
+        && data.linkedUid is string && data.linkedUid.size() <= 128
+        && data.choresDone is int && data.choresDone >= 0 && data.choresDone <= 100000
+        && data.convictionsCount is int && data.convictionsCount >= 0 && data.convictionsCount <= 100000
+        && data.acquittalsCount is int && data.acquittalsCount >= 0 && data.acquittalsCount <= 100000
+        && data.penaltiesDone is int && data.penaltiesDone >= 0 && data.penaltiesDone <= 100000
+        && data.badges is list && data.badges.size() <= 12
+        && (data.badges.size() == 0 || (data.badges[0] is string && data.badges[0].size() <= 40))
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChore(data) {
+      return data.keys().hasAll(['title', 'frequency', 'rotationOrder', 'currentIndex', 'assignedMemberId', 'dueDate', 'status', 'proofPhoto', 'lastCompletedBy', 'lastCompletedAt', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'frequency', 'rotationOrder', 'currentIndex', 'assignedMemberId', 'dueDate', 'status', 'proofPhoto', 'lastCompletedBy', 'lastCompletedAt', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+        && data.frequency in ['daily', 'weekly', 'biweekly']
+        && data.rotationOrder is list && data.rotationOrder.size() >= 1 && data.rotationOrder.size() <= 20
+        && data.rotationOrder[0] is string && data.rotationOrder[0].size() <= 128
+        && data.currentIndex is int && data.currentIndex >= 0 && data.currentIndex <= 20
+        && data.assignedMemberId is string && data.assignedMemberId.size() >= 1 && data.assignedMemberId.size() <= 128
+        && data.dueDate is string && data.dueDate.size() >= 1 && data.dueDate.size() <= 20
+        && data.status in ['pending', 'done']
+        && data.proofPhoto is string && data.proofPhoto.size() <= 150000
+        && data.lastCompletedBy is string && data.lastCompletedBy.size() <= 128
+        && data.lastCompletedAt is string && data.lastCompletedAt.size() <= 40
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExpense(data) {
+      return data.keys().hasAll(['title', 'amount', 'paidByMemberId', 'splitAmongIds', 'category', 'date', 'isSettlement', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'amount', 'paidByMemberId', 'splitAmongIds', 'category', 'date', 'isSettlement', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+        && data.amount is number && data.amount > 0 && data.amount <= 100000
+        && data.paidByMemberId is string && data.paidByMemberId.size() >= 1 && data.paidByMemberId.size() <= 128
+        && data.splitAmongIds is list && data.splitAmongIds.size() >= 1 && data.splitAmongIds.size() <= 20
+        && data.splitAmongIds[0] is string && data.splitAmongIds[0].size() <= 128
+        && data.category in ['courses', 'factures', 'menage', 'loisirs', 'autre']
+        && data.date is string && data.date.size() >= 1 && data.date.size() <= 20
+        && data.isSettlement is bool
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCourtCase(data) {
+      return data.keys().hasAll(['title', 'description', 'plaintiffId', 'accusedId', 'proposedPenalty', 'defenseText', 'defenseSubmitted', 'status', 'guiltyVoterIds', 'innocentVoterIds', 'verdict', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'description', 'plaintiffId', 'accusedId', 'proposedPenalty', 'defenseText', 'defenseSubmitted', 'status', 'guiltyVoterIds', 'innocentVoterIds', 'verdict', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.description is string && data.description.size() <= 600
+        && data.plaintiffId is string && data.plaintiffId.size() >= 1 && data.plaintiffId.size() <= 128
+        && data.accusedId is string && data.accusedId.size() >= 1 && data.accusedId.size() <= 128
+        && data.proposedPenalty is string && data.proposedPenalty.size() >= 1 && data.proposedPenalty.size() <= 160
+        && data.defenseText is string && data.defenseText.size() <= 600
+        && data.defenseSubmitted is bool
+        && data.status in ['defense', 'voting', 'closed']
+        && data.guiltyVoterIds is list && data.guiltyVoterIds.size() <= 20
+        && (data.guiltyVoterIds.size() == 0 || (data.guiltyVoterIds[0] is string && data.guiltyVoterIds[0].size() <= 128))
+        && data.innocentVoterIds is list && data.innocentVoterIds.size() <= 20
+        && (data.innocentVoterIds.size() == 0 || (data.innocentVoterIds[0] is string && data.innocentVoterIds[0].size() <= 128))
+        && data.verdict in ['pending', 'guilty', 'innocent']
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPenalty(data) {
+      return data.keys().hasAll(['title', 'memberId', 'caseId', 'daysTotal', 'daysDone', 'status', 'proofNote', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'memberId', 'caseId', 'daysTotal', 'daysDone', 'status', 'proofNote', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.memberId is string && data.memberId.size() >= 1 && data.memberId.size() <= 128
+        && data.caseId is string && data.caseId.size() <= 128
+        && data.daysTotal is int && data.daysTotal >= 1 && data.daysTotal <= 30
+        && data.daysDone is int && data.daysDone >= 0 && data.daysDone <= data.daysTotal
+        && data.status in ['active', 'completed']
+        && data.proofNote is string && data.proofNote.size() <= 200
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. Règles par collection
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId) && isVerifiedUser() && isOwner(userId)
+        && isValidUserPreference(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isVerifiedUser() && isOwner(userId)
+        && isValidUserPreference(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['activeColocId', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    match /invites/{inviteCode} {
+      allow get: if isValidId(inviteCode) && isSignedIn();
+      allow list: if false;
+      allow create: if isValidId(inviteCode) && isVerifiedUser()
+        && isValidColocInvite(incoming(), inviteCode)
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/colocs/$(incoming().colocId));
+      allow update: if false;
+      allow delete: if isValidId(inviteCode) && isVerifiedUser() && existing().ownerId == request.auth.uid;
+    }
+
+    match /colocs/{colocId} {
+      allow get: if isValidId(colocId) && isSignedIn() && (request.auth.uid in existing().memberUids);
+      allow list: if isSignedIn() && (request.auth.uid in existing().memberUids);
+      allow create: if isValidId(colocId) && isVerifiedUser()
+        && isValidColoc(incoming())
+        && incoming().ownerId == request.auth.uid
+        && (request.auth.uid in incoming().memberUids)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(colocId) && isVerifiedUser()
+        && isValidColoc(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().inviteCode == existing().inviteCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: mise à jour du nom par le propriétaire
+          (existing().ownerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt'])) ||
+          // Action: rejoindre la coloc via code d'invitation (ajout uniquement de soi-même)
+          ((request.auth.uid in incoming().memberUids)
+            && !(request.auth.uid in existing().memberUids)
+            && incoming().memberUids.hasAll(existing().memberUids)
+            && incoming().memberUids.size() == existing().memberUids.size() + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt']))
+        );
+      allow delete: if isValidId(colocId) && isVerifiedUser() && existing().ownerId == request.auth.uid;
+
+      match /members/{memberId} {
+        allow get: if isValidId(colocId) && isValidId(memberId) && isColocMember(colocId);
+        allow list: if isValidId(colocId) && isColocMember(colocId);
+        allow create: if isValidId(colocId) && isValidId(memberId) && isVerifiedUser()
+          && isValidMember(incoming())
+          && incoming().createdBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isColocMember(colocId);
+        allow update: if isValidId(colocId) && isValidId(memberId) && isVerifiedUser()
+          && isValidMember(incoming())
+          && incoming().createdBy == existing().createdBy
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isColocMember(colocId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'color', 'linkedUid', 'choresDone', 'convictionsCount', 'acquittalsCount', 'penaltiesDone', 'badges', 'updatedAt']);
+        allow delete: if isValidId(colocId) && isValidId(memberId) && isVerifiedUser() && isColocMember(colocId);
+      }
+
+      match /chores/{choreId} {
+        allow get: if isValidId(colocId) && isValidId(choreId) && isColocMember(colocId);
+        allow list: if isValidId(colocId) && isColocMember(colocId);
+        allow create: if isValidId(colocId) && isValidId(choreId) && isVerifiedUser()
+          && isValidChore(incoming())
+          && incoming().createdBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isColocMember(colocId);
+        allow update: if isValidId(colocId) && isValidId(choreId) && isVerifiedUser()
+          && isValidChore(incoming())
+          && incoming().createdBy == existing().createdBy
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isColocMember(colocId)
+          && (
+            // Action: valider avec photo preuve et tourner le planning
+            incoming().diff(existing()).affectedKeys().hasOnly(['currentIndex', 'assignedMemberId', 'dueDate', 'status', 'proofPhoto', 'lastCompletedBy', 'lastCompletedAt', 'updatedAt']) ||
+            // Action: modifier les paramètres de la corvée
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'frequency', 'rotationOrder', 'currentIndex', 'assignedMemberId', 'dueDate', 'status', 'updatedAt'])
+          );
+        allow delete: if isValidId(colocId) && isValidId(choreId) && isVerifiedUser() && isColocMember(colocId);
+      }
+
+      match /expenses/{expenseId} {
+        allow get: if isValidId(colocId) && isValidId(expenseId) && isColocMember(colocId);
+        allow list: if isValidId(colocId) && isColocMember(colocId);
+        allow create: if isValidId(colocId) && isValidId(expenseId) && isVerifiedUser()
+          && isValidExpense(incoming())
+          && incoming().createdBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isColocMember(colocId);
+        allow update: if false;
+        allow delete: if isValidId(colocId) && isValidId(expenseId) && isVerifiedUser() && isColocMember(colocId);
+      }
+
+      match /cases/{caseId} {
+        allow get: if isValidId(colocId) && isValidId(caseId) && isColocMember(colocId);
+        allow list: if isValidId(colocId) && isColocMember(colocId);
+        allow create: if isValidId(colocId) && isValidId(caseId) && isVerifiedUser()
+          && isValidCourtCase(incoming())
+          && incoming().createdBy == request.auth.uid
+          && incoming().status == 'defense'
+          && incoming().verdict == 'pending'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isColocMember(colocId);
+        allow update: if isValidId(colocId) && isValidId(caseId) && isVerifiedUser()
+          && existing().status != 'closed'
+          && isValidCourtCase(incoming())
+          && incoming().createdBy == existing().createdBy
+          && incoming().plaintiffId == existing().plaintiffId
+          && incoming().accusedId == existing().accusedId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isColocMember(colocId)
+          && (
+            // Action: soumettre la défense et ouvrir les votes
+            (existing().status == 'defense'
+              && incoming().status == 'voting'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['defenseText', 'defenseSubmitted', 'status', 'updatedAt'])) ||
+            // Action: voter coupable / innocent
+            (existing().status == 'voting'
+              && incoming().status == 'voting'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['guiltyVoterIds', 'innocentVoterIds', 'updatedAt'])) ||
+            // Action: clôturer le procès et prononcer le verdict
+            (existing().status != 'closed'
+              && incoming().status == 'closed'
+              && incoming().verdict in ['guilty', 'innocent']
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'verdict', 'updatedAt']))
+          );
+        allow delete: if isValidId(colocId) && isValidId(caseId) && isVerifiedUser() && isColocMember(colocId);
+      }
+
+      match /penalties/{penaltyId} {
+        allow get: if isValidId(colocId) && isValidId(penaltyId) && isColocMember(colocId);
+        allow list: if isValidId(colocId) && isColocMember(colocId);
+        allow create: if isValidId(colocId) && isValidId(penaltyId) && isVerifiedUser()
+          && isValidPenalty(incoming())
+          && incoming().createdBy == request.auth.uid
+          && incoming().status == 'active'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isColocMember(colocId);
+        allow update: if isValidId(colocId) && isValidId(penaltyId) && isVerifiedUser()
+          && existing().status != 'completed'
+          && isValidPenalty(incoming())
+          && incoming().createdBy == existing().createdBy
+          && incoming().memberId == existing().memberId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isColocMember(colocId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['daysDone', 'status', 'proofNote', 'updatedAt']);
+        allow delete: if isValidId(colocId) && isValidId(penaltyId) && isVerifiedUser() && isColocMember(colocId);
+      }
+    }
+  }
+}
